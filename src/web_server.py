@@ -9,6 +9,7 @@ import copy
 import json
 import time
 import logging
+import secrets
 import torch
 from typing import Optional, Dict, Any, List, TYPE_CHECKING
 from pathlib import Path
@@ -149,7 +150,10 @@ class WebServer:
             )
 
         # Verify token (RFC 6750: use 401 with WWW-Authenticate for invalid credentials)
-        if credentials.credentials != expected_token:
+        # Compare encoded bytes so non-ASCII credentials cannot raise TypeError.
+        if not secrets.compare_digest(
+            credentials.credentials.encode("utf-8"), expected_token.encode("utf-8")
+        ):
             raise HTTPException(
                 status_code=401,
                 detail="Invalid authentication token",
